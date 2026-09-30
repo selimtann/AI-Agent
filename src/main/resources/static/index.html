@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Selim AI Agent</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #090b13;
+            --panel: rgba(21, 24, 38, .86);
+            --panel-2: #1b1f31;
+            --border: rgba(255, 255, 255, .10);
+            --text: #f4f5fb;
+            --muted: #a7abc0;
+            --accent: #7867ff;
+            --accent-2: #b74cff;
+            --green: #4dde9f;
+            --red: #ff718a;
+            --shadow: 0 24px 80px rgba(0, 0, 0, .38);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                    radial-gradient(circle at 18% 12%, rgba(120, 103, 255, .22), transparent 32%),
+                    radial-gradient(circle at 82% 88%, rgba(183, 76, 255, .13), transparent 30%),
+                    var(--bg);
+        }
+
+        button, input, textarea { font: inherit; }
+
+        .app {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 36px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            gap: 24px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 10px 30px rgba(120, 103, 255, .35);
+        }
+        h1 { font-size: 21px; margin: 0 0 3px; }
+        .subtitle { color: var(--muted); font-size: 13px; }
+
+        .badges { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 11px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: rgba(255,255,255,.04);
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #676b7e; }
+        .badge.ok .dot { background: var(--green); box-shadow: 0 0 12px rgba(77,222,159,.55); }
+        .badge.bad .dot { background: var(--red); }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            gap: 18px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        aside { padding: 20px; align-self: start; }
+        aside h2 { font-size: 15px; margin: 0 0 7px; }
+        aside p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0 0 18px; }
+
+        label { display: block; color: #d8daea; font-size: 12px; margin: 13px 0 7px; }
+        input {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 12px;
+            color: var(--text);
+            background: rgba(7, 9, 17, .6);
+            outline: none;
+        }
+        input:focus, textarea:focus { border-color: rgba(120, 103, 255, .8); box-shadow: 0 0 0 3px rgba(120, 103, 255, .12); }
+
+        .button-row { display: flex; gap: 8px; margin-top: 14px; }
+        button {
+            border: 0;
+            border-radius: 12px;
+            padding: 10px 13px;
+            color: white;
+            background: #30344b;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+        button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+        button:disabled { opacity: .48; cursor: not-allowed; }
+        .primary { flex: 1; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+        .secondary { background: rgba(255,255,255,.07); border: 1px solid var(--border); }
+
+        .privacy {
+            margin-top: 18px;
+            padding: 12px;
+            border-radius: 13px;
+            background: rgba(77, 222, 159, .07);
+            border: 1px solid rgba(77, 222, 159, .18);
+            color: #bcebd7;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .chat { min-height: 690px; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-head {
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .chat-head strong { font-size: 14px; }
+        .readonly { color: var(--green); font-size: 12px; }
+
+        .messages {
+            flex: 1;
+            padding: 22px;
+            overflow-y: auto;
+            max-height: 550px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .empty { margin: auto; width: min(520px, 100%); text-align: center; }
+        .empty h2 { margin: 0 0 8px; font-size: 24px; }
+        .empty p { margin: 0 auto 18px; color: var(--muted); line-height: 1.55; }
+        .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .suggestions button { font-size: 12px; background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+
+        .message { display: flex; flex-direction: column; gap: 6px; max-width: 82%; }
+        .message.user { align-self: flex-end; }
+        .message.assistant { align-self: flex-start; }
+        .bubble {
+            padding: 13px 15px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            border-radius: 17px;
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+        }
+        .user .bubble { background: linear-gradient(135deg, #6554e9, #8b49c7); border: 0; }
+        .meta { color: var(--muted); font-size: 11px; padding: 0 4px; }
+
+        .composer {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        textarea {
+            flex: 1;
+            resize: none;
+            min-height: 48px;
+            max-height: 150px;
+            border-radius: 15px;
+            padding: 13px 14px;
+            border: 1px solid var(--border);
+            color: var(--text);
+            background: rgba(7, 9, 17, .65);
+            outline: none;
+        }
+        .send { width: 48px; height: 48px; padding: 0; font-size: 19px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+        .notice { min-height: 18px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+        .notice.error { color: var(--red); }
+        .notice.success { color: var(--green); }
+
+        @media (max-width: 820px) {
+            header { align-items: flex-start; flex-direction: column; }
+            .badges { justify-content: flex-start; }
+            .layout { grid-template-columns: 1fr; }
+            .chat { min-height: 620px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <div class="brand">
+            <div class="logo">SA</div>
+            <div>
+                <h1>Selim AI Agent</h1>
+                <div class="subtitle">Yerel model · Gerçek Dashboard verisi · Salt okunur</div>
+            </div>
+        </div>
+        <div class="badges">
+            <div id="lmBadge" class="badge"><span class="dot"></span><span>LM Studio kontrol ediliyor</span></div>
+            <div id="dashboardBadge" class="badge"><span class="dot"></span><span>Dashboard bağlı değil</span></div>
+            <div id="modelBadge" class="badge"><span class="dot"></span><span>Model</span></div>
+        </div>
+    </header>
+
+    <div class="layout">
+        <aside class="card">
+            <h2>Dashboard bağlantısı</h2>
+            <p>Oluşturduğun <strong>API_USER</strong> hesabını gir. Bilgiler yalnızca uygulama belleğinde tutulur.</p>
+
+            <form id="credentialsForm" autocomplete="off">
+                <label for="username">API kullanıcı adı</label>
+                <input id="username" name="username" value="selim_ai_agent" maxlength="50" required>
+
+                <label for="password">API şifresi</label>
+                <input id="password" name="password" type="password" maxlength="200" required>
+
+                <div class="button-row">
+                    <button id="connectButton" class="primary" type="submit">Bağlan</button>
+                    <button id="disconnectButton" class="secondary" type="button">Ayır</button>
+                </div>
+                <div id="connectionNotice" class="notice"></div>
+            </form>
+
+            <div class="privacy">
+                Ajan yalnızca <strong>GET</strong> araçlarına sahiptir. Veri ekleyemez, güncelleyemez, silemez ve SQL çalıştıramaz.
+            </div>
+        </aside>
+
+        <main class="card chat">
+            <div class="chat-head">
+                <strong>Veri asistanı</strong>
+                <div>
+                    <span class="readonly">● Salt okunur</span>
+                    <button id="clearButton" class="secondary" type="button">Sohbeti temizle</button>
+                </div>
+            </div>
+
+            <div id="messages" class="messages">
+                <div id="emptyState" class="empty">
+                    <h2>Verilerini doğal dille sor</h2>
+                    <p>Ajan gerekli API aracını seçer, gerçek veriyi okur ve sonucu Türkçe açıklar.</p>
+                    <div class="suggestions">
+                        <button type="button" data-question="Dashboard'un güncel özetini verir misin?">Güncel özet</button>
+                        <button type="button" data-question="Kaç üretim hattı çalışıyor ve kaçı durmuş durumda?">Hat durumları</button>
+                        <button type="button" data-question="PLC'leri güncel durumlarıyla listele.">PLC listesi</button>
+                        <button type="button" data-question="Hatalı barkodların toplam sayısı nedir?">Hatalı barkodlar</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="chatForm" class="composer">
+                <textarea id="messageInput" maxlength="4000" rows="1" placeholder="Örneğin: Dashboard'un güncel durumunu özetle"></textarea>
+                <button id="sendButton" class="send" type="submit" title="Gönder">➜</button>
+            </form>
+        </main>
+    </div>
+</div>
+
+<script>
+    const state = { history: [], busy: false, ready: false };
+    const elements = {
+        lmBadge: document.getElementById('lmBadge'),
+        dashboardBadge: document.getElementById('dashboardBadge'),
+        modelBadge: document.getElementById('modelBadge'),
+        credentialsForm: document.getElementById('credentialsForm'),
+        username: document.getElementById('username'),
+        password: document.getElementById('password'),
+        connectButton: document.getElementById('connectButton'),
+        disconnectButton: document.getElementById('disconnectButton'),
+        connectionNotice: document.getElementById('connectionNotice'),
+        chatForm: document.getElementById('chatForm'),
+        messageInput: document.getElementById('messageInput'),
+        sendButton: document.getElementById('sendButton'),
+        messages: document.getElementById('messages'),
+        emptyState: document.getElementById('emptyState'),
+        clearButton: document.getElementById('clearButton')
+    };
+
+    function setBadge(element, ok, text) {
+        element.classList.toggle('ok', Boolean(ok));
+        element.classList.toggle('bad', !ok);
+        element.querySelector('span:last-child').textContent = text;
+    }
+
+    function setNotice(text, kind = '') {
+        elements.connectionNotice.textContent = text;
+        elements.connectionNotice.className = `notice ${kind}`.trim();
+    }
+
+    async function jsonRequest(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+            cache: 'no-store'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        return data;
+    }
+
+    async function refreshStatus() {
+        try {
+            const status = await jsonRequest('/api/status');
+            setBadge(elements.lmBadge, status.lmStudioReachable,
+                status.lmStudioReachable ? 'LM Studio hazır' : 'LM Studio kapalı');
+            setBadge(elements.dashboardBadge, status.dashboardReachable,
+                status.dashboardReachable ? 'Dashboard bağlı' : 'Dashboard bağlı değil');
+            elements.modelBadge.classList.add('ok');
+            elements.modelBadge.querySelector('span:last-child').textContent = status.model;
+            state.ready = status.lmStudioReachable && status.dashboardReachable;
+        } catch (error) {
+            setBadge(elements.lmBadge, false, 'Ajan sunucusu hatası');
+            setBadge(elements.dashboardBadge, false, 'Durum alınamadı');
+            state.ready = false;
+        }
+        updateControls();
+    }
+
+    function updateControls() {
+        elements.sendButton.disabled = state.busy || !state.ready;
+        elements.messageInput.disabled = state.busy || !state.ready;
+        elements.connectButton.disabled = state.busy;
+        elements.disconnectButton.disabled = state.busy;
+    }
+
+    elements.credentialsForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        state.busy = true;
+        updateControls();
+        setNotice('Bağlantı kontrol ediliyor…');
+        try {
+            const data = await jsonRequest('/api/credentials', {
+                method: 'POST',
+                body: JSON.stringify({
+                    username: elements.username.value,
+                    password: elements.password.value
+                })
+            });
+            elements.password.value = '';
+            setNotice(data.message, 'success');
+        } catch (error) {
+            setNotice(error.message, 'error');
+        } finally {
+            state.busy = false;
+            await refreshStatus();
+        }
+    });
+
+    elements.disconnectButton.addEventListener('click', async () => {
+        state.busy = true;
+        updateControls();
+        try {
+            const data = await jsonRequest('/api/credentials', { method: 'DELETE' });
+            setNotice(data.message, 'success');
+        } catch (error) {
+            setNotice(error.message, 'error');
+        } finally {
+            state.busy = false;
+            await refreshStatus();
+        }
+    });
+
+    function appendMessage(role, content, tools = []) {
+        if (elements.emptyState) elements.emptyState.remove();
+        const wrapper = document.createElement('div');
+        wrapper.className = `message ${role}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = content;
+        wrapper.appendChild(bubble);
+        if (tools.length) {
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            meta.textContent = `Kullanılan veri araçları: ${tools.join(', ')}`;
+            wrapper.appendChild(meta);
+        }
+        elements.messages.appendChild(wrapper);
+        elements.messages.scrollTop = elements.messages.scrollHeight;
+        return wrapper;
+    }
+
+    async function sendMessage(text) {
+        const message = text.trim();
+        if (!message || state.busy || !state.ready) return;
+
+        const previousHistory = state.history.slice(-12);
+        state.history.push({ role: 'user', content: message });
+        appendMessage('user', message);
+        elements.messageInput.value = '';
+        state.busy = true;
+        updateControls();
+        const waiting = appendMessage('assistant', 'Veriler kontrol ediliyor…');
+
+        try {
+            const reply = await jsonRequest('/api/chat', {
+                method: 'POST',
+                body: JSON.stringify({ message, history: previousHistory })
+            });
+            waiting.remove();
+            appendMessage('assistant', reply.answer, reply.toolsUsed || []);
+            state.history.push({ role: 'assistant', content: reply.answer });
+        } catch (error) {
+            waiting.remove();
+            appendMessage('assistant', `Hata: ${error.message}`);
+        } finally {
+            state.busy = false;
+            updateControls();
+            elements.messageInput.focus();
+        }
+    }
+
+    elements.chatForm.addEventListener('submit', event => {
+        event.preventDefault();
+        sendMessage(elements.messageInput.value);
+    });
+
+    elements.messageInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage(elements.messageInput.value);
+        }
+    });
+
+    document.querySelectorAll('[data-question]').forEach(button => {
+        button.addEventListener('click', () => sendMessage(button.dataset.question));
+    });
+
+    elements.clearButton.addEventListener('click', () => {
+        state.history = [];
+        elements.messages.innerHTML = '<div class="empty"><h2>Sohbet temizlendi</h2><p>Yeni bir veri sorusu sorabilirsin.</p></div>';
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 30000);
+</script>
+</body>
+</html>
