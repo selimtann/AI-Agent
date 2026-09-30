@@ -1,4 +1,4 @@
-# Selim AI Agent
+# AI Agent
 
 Yerel Qwen3.5 modelini, Analysis Dashboard REST API verileriyle konuşturan salt okunur ajan uygulamasıdır.
 

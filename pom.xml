@@ -14,7 +14,7 @@
     <groupId>com.selim</groupId>
     <artifactId>selim-ai-agent</artifactId>
     <version>0.1.0</version>
-    <name>Selim AI Agent</name>
+    <name>AI Agent</name>
     <description>LM Studio ile çalışan salt okunur Analysis Dashboard ajanı</description>
 
     <properties>
